@@ -1,14 +1,14 @@
 import CharmeraKit
 import Foundation
 
-/// Vídeos da câmera já convertidos para `.mov`, para assistir no app e importar sem converter duas vezes.
+/// Camera videos already converted to `.mov`, so watching and importing don't convert twice.
 actor VideoCache {
     static let shared = VideoCache()
 
     private let directory = URL.cachesDirectory.appendingPathComponent("Videos", isDirectory: true)
     private var inFlight: [String: Task<URL, Error>] = [:]
 
-    /// Devolve o `.mov` do vídeo, convertendo se ainda não existir.
+    /// Returns the video's `.mov`, converting it if it doesn't exist yet.
     func movie(for item: MediaItem) async throws -> URL {
         let destination = directory.appendingPathComponent(fileName(for: item))
         if FileManager.default.fileExists(atPath: destination.path) {
@@ -21,7 +21,7 @@ actor VideoCache {
         let directory = directory
         let task = Task.detached(priority: .userInitiated) {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            // Converte em um arquivo à parte: um `.mov` pela metade nunca fica com o nome final.
+            // Converts into a separate file so a half-written `.mov` never gets the final name.
             let partial = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".mov")
             defer { try? FileManager.default.removeItem(at: partial) }
             try await AVITranscoder.transcode(from: item.url, to: partial, creationDate: item.date)
@@ -33,7 +33,7 @@ actor VideoCache {
         return try await task.value
     }
 
-    /// Apaga as conversões de vídeos que não estão mais no cartão.
+    /// Deletes conversions of videos that are no longer on the card.
     func prune(keeping items: [MediaItem]) {
         let wanted = Set(items.filter { $0.kind == .video }.map(fileName))
         let existing = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []

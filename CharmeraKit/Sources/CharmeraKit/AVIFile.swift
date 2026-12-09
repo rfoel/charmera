@@ -1,10 +1,10 @@
 import Foundation
 
-/// Índice de um arquivo AVI: formato e posição de cada quadro de vídeo e bloco de áudio.
+/// Index of an AVI file: its format and where each video frame and audio block sits.
 ///
-/// O iOS não lê AVI, então o app faz a leitura do contêiner por conta própria. O leitor é
-/// tolerante de propósito: a câmera preenche o fim do arquivo com zeros e pode não fechar
-/// os tamanhos do cabeçalho se a gravação for interrompida.
+/// iOS can't read AVI, so the app parses the container itself. The reader is tolerant on
+/// purpose: the camera pads the end of the file with zeros and may leave the header sizes
+/// open if a recording is cut short.
 public struct AVIFile: Sendable {
     public enum ChunkKind: Sendable {
         case video
@@ -24,7 +24,7 @@ public struct AVIFile: Sendable {
         public let bitsPerSample: Int
         public let blockAlign: Int
 
-        /// PCM de 16 bits, o único formato de áudio que o conversor aceita.
+        /// 16-bit PCM, the only audio format the transcoder accepts.
         public var isPCM16: Bool {
             formatTag == 1 && bitsPerSample == 16 && (1...2).contains(channels)
                 && sampleRate > 0 && blockAlign == channels * 2
@@ -37,19 +37,19 @@ public struct AVIFile: Sendable {
 
         public var errorDescription: String? {
             switch self {
-            case .notAVI: "O arquivo não é um AVI válido."
-            case .noVideo: "O arquivo não tem quadros de vídeo."
+            case .notAVI: "The file isn't a valid AVI."
+            case .noVideo: "The file has no video frames."
             }
         }
     }
 
     public let width: Int
     public let height: Int
-    /// Cada quadro dura `frameScale / frameRate` segundos.
+    /// Each frame lasts `frameScale / frameRate` seconds.
     public let frameScale: Int32
     public let frameRate: Int32
     public let audio: AudioFormat?
-    /// Quadros e blocos de áudio, na ordem em que aparecem no arquivo.
+    /// Video frames and audio blocks, in file order.
     public let chunks: [Chunk]
 
     public var videoFrameCount: Int {
@@ -84,7 +84,7 @@ public struct AVIFile: Sendable {
                     guard available > 4 else { throw ParseError.notAVI }
                     header = Header(try reader.read(at: body + 4, count: Int(available) - 4))
                 } else if listType == "movi" {
-                    // Tamanho zerado ou maior que o arquivo: gravação que não foi finalizada.
+                    // Size of zero or past the end of the file: a recording that was never finalized.
                     let declaredEnd = body + size
                     let end = (size <= 4 || declaredEnd > reader.size) ? reader.size : declaredEnd
                     chunks = try Self.walkMovi(reader, from: body + 4, to: end, header: header)
@@ -104,7 +104,7 @@ public struct AVIFile: Sendable {
         self.chunks = chunks
     }
 
-    /// Lê os bytes de um quadro ou bloco de áudio.
+    /// Reads the bytes of a video frame or audio block.
     public static func read(_ chunk: Chunk, from handle: FileHandle) throws -> Data {
         try handle.seek(toOffset: chunk.offset)
         guard let data = try handle.read(upToCount: chunk.size), data.count == chunk.size else {
@@ -123,16 +123,16 @@ public struct AVIFile: Sendable {
         var position = start
         while position + 8 <= end {
             let chunkHeader = try reader.read(at: position, count: 8)
-            // Zeros ou lixo no lugar do identificador: acabaram os dados.
+            // Zeros or garbage where the identifier should be: the data has ended.
             guard let id = chunkHeader.fourCC(at: 0) else { break }
             if id == "LIST" {
-                // LIST 'rec ' só agrupa quadros; o conteúdo segue logo depois do cabeçalho.
+                // LIST 'rec ' only groups frames; its contents follow right after the header.
                 position += 12
                 continue
             }
             let size = UInt64(chunkHeader.u32(at: 4))
             let body = position + 8
-            // Último bloco cortado pela metade.
+            // Last block cut off partway.
             guard body + size <= reader.size else { break }
 
             let bytes = Array(id.utf8)
@@ -155,7 +155,7 @@ public struct AVIFile: Sendable {
     }
 }
 
-/// Conteúdo da lista `hdrl`: dimensões, tempo por quadro e formato do áudio.
+/// Contents of the `hdrl` list: dimensions, frame timing and audio format.
 private struct Header {
     var width = 0
     var height = 0
@@ -206,7 +206,7 @@ private struct Header {
                 }
             } else if id == "strf" {
                 if type == "vids", videoStream == index, size >= 12 {
-                    // O cabeçalho do stream vale mais que o `avih`; altura negativa indica imagem invertida.
+                    // The stream header wins over `avih`; a negative height means a flipped image.
                     let streamWidth = Int(Int32(bitPattern: data.u32(at: body + 4)))
                     let streamHeight = abs(Int(Int32(bitPattern: data.u32(at: body + 8))))
                     if streamWidth > 0, streamHeight > 0 {
@@ -268,7 +268,7 @@ private struct FileReader {
 }
 
 private extension Data {
-    /// Identificador de quatro letras, ou `nil` se os bytes não forem ASCII imprimível.
+    /// Four-character identifier, or `nil` if the bytes aren't printable ASCII.
     func fourCC(at offset: Int) -> String? {
         guard offset >= 0, offset + 4 <= count else { return nil }
         let bytes = self[(startIndex + offset)..<(startIndex + offset + 4)]

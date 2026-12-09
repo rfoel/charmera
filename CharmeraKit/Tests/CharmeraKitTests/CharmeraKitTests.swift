@@ -15,7 +15,7 @@ private func temporaryDirectory() throws -> URL {
     return url
 }
 
-/// Pixels RGBA da imagem, para comparar duas decodificações.
+/// The image's RGBA pixels, for comparing two decodes.
 private func pixels(of jpeg: Data) -> [UInt8]? {
     guard let source = CGImageSourceCreateWithData(jpeg as CFData, nil),
           let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
@@ -33,7 +33,7 @@ private func pixels(of jpeg: Data) -> [UInt8]? {
     return drawn ? bytes : nil
 }
 
-/// Remove os segmentos DHT, imitando um quadro "AVI1" sem tabelas de Huffman.
+/// Strips the DHT segments, mimicking an "AVI1" frame with no Huffman tables.
 private func strippingHuffmanTables(_ jpeg: Data) -> Data {
     let bytes = [UInt8](jpeg)
     var output: [UInt8] = [0xFF, 0xD8]
@@ -130,7 +130,7 @@ private func strippingHuffmanTables(_ jpeg: Data) -> Data {
         generator.requestedTimeToleranceBefore = .zero
         generator.requestedTimeToleranceAfter = .zero
         let frame = try await generator.image(at: CMTime(value: 15, timescale: 30)).image
-        // O teste de vídeo tem faixas coloridas; um quadro preto ou verde indicaria falha na decodificação.
+        // The test video has colored bars; a black or green frame would mean decoding failed.
         let data = NSMutableData()
         let destination = try #require(CGImageDestinationCreateWithData(data, "public.jpeg" as CFString, 1, nil))
         CGImageDestinationAddImage(destination, frame, nil)
@@ -149,7 +149,7 @@ private func strippingHuffmanTables(_ jpeg: Data) -> Data {
         let original = try Data(contentsOf: fixture("default-huffman.jpg"))
         let stripped = strippingHuffmanTables(original)
         #expect(stripped.count < original.count)
-        // Sem as tabelas o sistema não decodifica a imagem certa; é isso que o reparo resolve.
+        // Without the tables the system doesn't decode the right image; that's what the repair fixes.
         #expect(pixels(of: stripped) != pixels(of: original))
 
         let repaired = JPEGTools.ensuringHuffmanTables(stripped)
@@ -164,7 +164,7 @@ private func strippingHuffmanTables(_ jpeg: Data) -> Data {
     @Test func embedsTheCaptureDateWithoutRecompressing() throws {
         let original = try Data(contentsOf: fixture("default-huffman.jpg"))
         let timeZone = try #require(TimeZone(identifier: "America/Sao_Paulo"))
-        // 2025-06-05 14:33:19 em São Paulo.
+        // 2025-06-05 14:33:19 in São Paulo.
         let date = Date(timeIntervalSince1970: 1_749_144_799)
         let tagged = try #require(JPEGTools.embeddingCaptureDate(date, in: original, timeZone: timeZone))
 
@@ -193,7 +193,7 @@ private func strippingHuffmanTables(_ jpeg: Data) -> Data {
             (dcim.appendingPathComponent("MOVI0001.avi"), 2000),
             (dcim.appendingPathComponent("PICT0002.jpg"), 3000),
             (dcim.appendingPathComponent("._PICT0000.jpg"), 4000),
-            (dcim.appendingPathComponent("notas.txt"), 5000),
+            (dcim.appendingPathComponent("notes.txt"), 5000),
             (internalMemory.appendingPathComponent("SPI00.jpg"), 6000),
         ]
         for (url, time) in files {
@@ -219,7 +219,7 @@ private func strippingHuffmanTables(_ jpeg: Data) -> Data {
     }
 
     @Test func failsWhenTheFolderIsGone() throws {
-        let missing = try temporaryDirectory().appendingPathComponent("desconectada")
+        let missing = try temporaryDirectory().appendingPathComponent("unplugged")
         #expect(throws: (any Error).self) { try CameraFolder.scan(missing) }
     }
 }

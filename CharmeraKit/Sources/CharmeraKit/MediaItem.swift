@@ -1,6 +1,6 @@
 import Foundation
 
-/// Uma foto ou um vídeo no cartão da câmera.
+/// A photo or a video on the camera's card.
 public struct MediaItem: Identifiable, Hashable, Sendable {
     public enum Kind: Sendable {
         case photo
@@ -11,11 +11,11 @@ public struct MediaItem: Identifiable, Hashable, Sendable {
     public let name: String
     public let kind: Kind
     public let size: Int64
-    /// Data do arquivo no cartão. As fotos não têm EXIF, então esta é a única data que existe.
+    /// The file's date on the card. The photos have no EXIF, so this is the only date there is.
     public let date: Date
 
-    /// Identifica o arquivo entre uma conexão e outra. A data fica de fora porque o exFAT guarda
-    /// hora local sem fuso, e ela muda de valor quando o iPhone muda de fuso.
+    /// Identifies the file across connections. The date is left out because exFAT stores local
+    /// time without a zone, so its value shifts when the iPhone changes time zone.
     public var id: String { "\(name)|\(size)" }
 
     public init(url: URL, name: String, kind: Kind, size: Int64, date: Date) {
@@ -28,10 +28,10 @@ public struct MediaItem: Identifiable, Hashable, Sendable {
 }
 
 public enum CameraFolder {
-    /// Lista as fotos e os vídeos da câmera, dos mais novos para os mais antigos.
+    /// Lists the camera's photos and videos, newest first.
     ///
-    /// Aceita tanto a raiz do cartão quanto a própria pasta `DCIM`. A pasta `SPIDCIM`
-    /// (memória interna) fica de fora: os arquivos dela não têm data.
+    /// Accepts either the card's root or the `DCIM` folder itself. The `SPIDCIM` folder
+    /// (internal memory) is left out: its files have no date.
     public static func scan(_ folder: URL) throws -> [MediaItem] {
         let fileManager = FileManager.default
         let dcim = try fileManager
@@ -40,7 +40,7 @@ public enum CameraFolder {
         let root = dcim ?? folder
 
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .fileSizeKey, .contentModificationDateKey]
-        // skipsHiddenFiles também descarta os `._PICT0000.jpg` que o macOS cria no cartão.
+        // skipsHiddenFiles also drops the `._PICT0000.jpg` files macOS creates on the card.
         guard let enumerator = fileManager.enumerator(
             at: root,
             includingPropertiesForKeys: Array(keys),

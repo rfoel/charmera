@@ -2,7 +2,7 @@ import AVKit
 import CharmeraKit
 import SwiftUI
 
-/// Visualizador em tela cheia: desliza entre as fotos e os vídeos do cartão.
+/// Full-screen viewer: swipe through the photos and videos on the card.
 struct MediaViewer: View {
     let model: CameraModel
     @State private var currentID: String
@@ -37,7 +37,7 @@ struct MediaViewer: View {
         .overlay(alignment: .top) { topBar }
         .environment(\.colorScheme, .dark)
         .onChange(of: model.items) { _, items in
-            // A câmera foi desconectada com o visualizador aberto.
+            // The camera was unplugged while the viewer was open.
             if !items.contains(where: { $0.id == currentID }) {
                 dismiss()
             }
@@ -47,7 +47,7 @@ struct MediaViewer: View {
     private var topBar: some View {
         GlassEffectContainer {
             HStack(spacing: 10) {
-                Button("Fechar", systemImage: "xmark") { dismiss() }
+                Button("Close", systemImage: "xmark") { dismiss() }
                     .labelStyle(.iconOnly)
                     .font(.body.weight(.bold))
                     .foregroundStyle(.white)
@@ -69,7 +69,7 @@ struct MediaViewer: View {
                                 .foregroundStyle(Retro.onYellow)
                                 .padding(4)
                                 .background(Retro.yellow, in: .circle)
-                                .accessibilityLabel("Já importado")
+                                .accessibilityLabel("Already imported")
                         }
                     }
                     .padding(.horizontal, 16)
@@ -86,7 +86,7 @@ struct MediaViewer: View {
 
     private func caption(for item: MediaItem) -> String {
         let date = item.date.formatted(date: .long, time: .shortened)
-        return model.isImported(item) ? "\(date), já importado" : date
+        return model.isImported(item) ? "\(date), already imported" : date
     }
 }
 
@@ -99,7 +99,7 @@ private struct PhotoPage: View {
             if let image {
                 ZoomableImage(image: image)
             } else if let thumbnail = ThumbnailCache.shared.cached(for: item) {
-                // A miniatura segura a tela enquanto o arquivo inteiro vem do cartão.
+                // The thumbnail holds the screen while the full file comes off the card.
                 Image(decorative: thumbnail, scale: 1)
                     .resizable()
                     .scaledToFit()
@@ -114,7 +114,7 @@ private struct PhotoPage: View {
                 (try? Data(contentsOf: url)).flatMap(UIImage.init(data:))
             }.value
         }
-        .accessibilityLabel("Foto")
+        .accessibilityLabel("Photo")
     }
 }
 
@@ -140,7 +140,7 @@ private struct VideoPage: View {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.title)
                             .foregroundStyle(Retro.yellow)
-                        Text("Não foi possível abrir o vídeo.")
+                        Text("Couldn't open the video.")
                             .font(.headline)
                         Text(failure)
                             .font(.footnote)
@@ -154,7 +154,7 @@ private struct VideoPage: View {
                 } else {
                     VStack(spacing: 12) {
                         ProgressView().tint(Retro.orange)
-                        Text("Preparando vídeo")
+                        Text("Preparing video")
                             .labelStyle(size: 12)
                             .foregroundStyle(.white)
                     }
@@ -165,7 +165,7 @@ private struct VideoPage: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // O vídeo só é convertido e tocado quando a página dele está na tela.
+        // The video is only converted and played while its page is on screen.
         .task(id: isCurrent) {
             guard isCurrent else {
                 player?.pause()
@@ -187,7 +187,7 @@ private struct VideoPage: View {
     }
 }
 
-/// Foto com zoom por pinça e por toque duplo, usando a rolagem nativa.
+/// Photo with pinch and double-tap zoom, backed by a native scroll view.
 private struct ZoomableImage: UIViewRepresentable {
     let image: UIImage
 

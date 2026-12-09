@@ -92,10 +92,10 @@
 				};
 			};
 			buildConfigurationList = C4A000000000000000000023 /* Build configuration list for PBXProject "Charmera" */;
-			developmentRegion = "pt-BR";
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				"pt-BR",
+				en,
 				Base,
 			);
 			mainGroup = C4A000000000000000000004;
@@ -145,7 +145,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Charmera;
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "O Charmera salva as fotos e os vídeos da câmera na sua biblioteca.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Charmera saves the camera's photos and videos to your library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -174,7 +174,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Charmera;
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "O Charmera salva as fotos e os vídeos da câmera na sua biblioteca.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Charmera saves the camera's photos and videos to your library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

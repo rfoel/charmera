@@ -1,76 +1,80 @@
 # Charmera
 
-App de iOS para importar as fotos e os vídeos da Kodak Charmera para o Fotos do iPhone, por cabo USB.
+An iOS app that imports photos and videos from the Kodak Charmera into the iPhone's Photos library, over a USB cable.
 
 <p>
-  <img src="screenshots/grade.png" width="260" alt="Grade com as fotos e os vídeos do cartão, agrupados por dia, e o botão Importar">
-  <img src="screenshots/visualizador.png" width="260" alt="Uma foto aberta em tela cheia, com a data no estilo do carimbo da câmera">
-  <img src="screenshots/escuro.png" width="260" alt="A grade no modo escuro, com todos os itens já importados">
+  <img src="screenshots/grid.png" width="260" alt="Grid of the card's photos and videos, grouped by day, with the Import button">
+  <img src="screenshots/viewer.png" width="260" alt="A photo open full screen, with the date in the camera's stamp style">
+  <img src="screenshots/dark.png" width="260" alt="The grid in dark mode, with an import in progress">
 </p>
 
-As capturas usam imagens de teste geradas por computador, não fotos da câmera.
+The screenshots use computer-generated test images, not photos from the camera.
 
-## O que o app faz
+## What it does
 
-- Lista as fotos e os vídeos do cartão, agrupados por dia.
-- Importa para o Fotos tudo o que ainda não foi importado, com um toque. O que já entrou fica marcado e não entra de novo.
-- Grava a data de captura no EXIF de cada foto, sem recomprimir a imagem.
-- Converte os vídeos de AVI para `.mov` (HEVC com áudio AAC), com a data gravada no arquivo.
-- Abre fotos e vídeos em tela cheia, com zoom nas fotos.
+- Lists the photos and videos on the card, grouped by day.
+- Imports everything that hasn't been imported yet into Photos, in one tap. Items already imported are marked and never imported twice.
+- Writes the capture date to each photo's EXIF without recompressing the image.
+- Converts videos from AVI to `.mov` (HEVC with AAC audio), with the date written into the file.
+- Opens photos and videos full screen, with zoom on photos.
 
-Depois de importados, as fotos e os vídeos ficam na biblioteca do iPhone como qualquer outro. Um app de backup, como o Google Fotos, envia os arquivos já com a data certa.
+Once imported, the photos and videos sit in the iPhone's library like any others. A backup app such as Google Photos uploads them with the right date.
 
-## Por que um app só para isso
+## Why an app just for this
 
-A Charmera se conecta como um pendrive comum, e os arquivos dela têm três particularidades:
+The Charmera connects as a plain USB drive, and its files have three quirks:
 
-- **As fotos ficam soltas em `DCIM/`**, sem a subpasta `100XXXXX` que o padrão das câmeras pede. No Mac, o ImageCaptureCore reconhece o cartão como câmera, mas não lista nenhum arquivo.
-- **As fotos não têm EXIF.** A única data é a do arquivo no cartão, e ela não acompanha a foto em uploads e backups.
-- **Os vídeos são AVI em Motion JPEG**, com áudio PCM. O iOS não lê AVI e o Fotos não aceita o formato.
+- **Photos sit loose in `DCIM/`**, without the `100XXXXX` subfolder that the camera file standard calls for. On a Mac, ImageCaptureCore recognizes the card as a camera but lists no files.
+- **Photos have no EXIF.** The only date is the file's date on the card, and it doesn't travel with the photo through uploads and backups.
+- **Videos are Motion JPEG AVI** with PCM audio. iOS can't read AVI and Photos doesn't accept it.
 
-O app lê a pasta do cartão diretamente, pelo seletor de pastas do iOS, e resolve os outros dois pontos na importação.
+The app reads the card's folder directly, through the iOS folder picker, and fixes the other two on import.
 
-### A câmera, em números
+### The camera, in numbers
 
 | | |
 |---|---|
-| USB | Armazenamento em massa, chip Generalplus (`1b3f:8301`), USB 2.0 |
-| Cartão | exFAT |
-| Fotos | JPEG de 1440×1080, em `DCIM/PICT0000.jpg`, `PICT0001.jpg`… |
-| Vídeos | AVI Motion JPEG de 1440×1080 a 30 fps, áudio PCM mono de 16 kHz, em `DCIM/MOVI0000.avi`… |
+| USB | Mass storage, Generalplus chip (`1b3f:8301`), USB 2.0 |
+| Card | exFAT |
+| Photos | 1440×1080 JPEG, at `DCIM/PICT0000.jpg`, `PICT0001.jpg`… |
+| Videos | 1440×1080 Motion JPEG AVI at 30 fps, 16 kHz mono PCM audio, at `DCIM/MOVI0000.avi`… |
 
-## Como usar
+## How to use it
 
-1. Ligue a câmera no iPhone pelo cabo USB.
-2. Abra o app, toque em **Escolher pasta** e selecione o cartão da câmera (o volume inteiro ou a pasta `DCIM`).
-3. Toque em **Importar**.
+1. Plug the camera into the iPhone with a USB cable.
+2. Open the app, tap **Choose Folder** and select the camera's card (the whole volume or the `DCIM` folder).
+3. Tap **Import**.
 
-O app guarda a pasta escolhida. Se não a encontrar na conexão seguinte, ou depois de formatar o cartão, ele pede para escolher de novo.
+The app saves the folder you chose. If it can't find it on the next connection, or after the card is formatted, it asks you to choose again.
 
-As fotos entram com a data que a câmera gravou, então vale acertar o relógio da Charmera antes de fotografar.
+Photos are imported with the date the camera recorded, so set the Charmera's clock before shooting.
 
-## Como compilar
+## Building
 
-Precisa do Xcode 27 e de um iPhone com iOS 26.5 ou mais novo.
+You need Xcode 27 and an iPhone running iOS 26.5 or later.
 
-1. Abra `Charmera.xcodeproj`.
-2. No alvo Charmera, troque o time de assinatura e o identificador do app pelos seus.
-3. Escolha o seu iPhone e rode.
+1. Open `Charmera.xcodeproj`.
+2. In the Charmera target, change the signing team and bundle identifier to your own.
+3. Pick your iPhone and run.
 
-O simulador não enxerga a câmera. Para testar nele, aponte a variável de ambiente `CHARMERA_FOLDER` para uma pasta do Mac com a mesma estrutura do cartão.
+The simulator can't see the camera. To test there, point the `CHARMERA_FOLDER` environment variable at a folder on the Mac laid out like the card.
 
-## Organização do código
+## Code layout
 
-- `Charmera/`: as telas (SwiftUI) e a gravação no Fotos.
-- `CharmeraKit/`: a leitura do cartão, o leitor de AVI, a conversão de vídeo e o EXIF. É um pacote Swift e roda no Mac.
+- `Charmera/`: the screens (SwiftUI) and saving to Photos.
+- `CharmeraKit/`: the card scan, the AVI reader, the video conversion and the EXIF writing. It's a Swift package and runs on the Mac.
 
-Para rodar os testes do pacote:
+To run the package tests:
 
 ```sh
 cd CharmeraKit
 swift test
 ```
 
-## Aviso
+## Disclaimer
 
-Projeto pessoal, sem vínculo com a Kodak. Kodak e Charmera são marcas dos seus respectivos donos.
+A personal project, not affiliated with Kodak. Kodak and Charmera are trademarks of their respective owners.
+
+## License
+
+[MIT](LICENSE)

@@ -6,9 +6,9 @@ import SwiftUI
 @Observable
 final class CameraModel {
     enum State {
-        /// Nenhuma pasta foi escolhida ainda.
+        /// No folder has been chosen yet.
         case noFolder
-        /// Há uma pasta salva, mas ela não está acessível (câmera desconectada).
+        /// A folder is saved but can't be reached (camera unplugged).
         case unavailable
         case loading
         case loaded
@@ -19,7 +19,7 @@ final class CameraModel {
         var total: Int
     }
 
-    /// As fotos e os vídeos de um mesmo dia, na ordem da grade.
+    /// The photos and videos from one day, in grid order.
     struct Day: Identifiable {
         let date: Date
         let items: [MediaItem]
@@ -44,7 +44,7 @@ final class CameraModel {
             state = .loading
         }
         #if targetEnvironment(simulator)
-        // O simulador não enxerga a câmera: CHARMERA_FOLDER aponta para uma pasta de teste no Mac.
+        // The simulator can't see the camera: CHARMERA_FOLDER points at a test folder on the Mac.
         if let path = ProcessInfo.processInfo.environment["CHARMERA_FOLDER"] {
             folder = URL(fileURLWithPath: path)
             state = .loading
@@ -64,11 +64,11 @@ final class CameraModel {
         ledger.contains(item)
     }
 
-    /// Guarda a pasta que a pessoa escolheu e lista o conteúdo.
+    /// Saves the folder the user picked and lists its contents.
     func chooseFolder(_ url: URL) async {
         releaseFolder()
         guard url.startAccessingSecurityScopedResource() else {
-            alertMessage = "O iPhone não liberou o acesso a essa pasta."
+            alertMessage = "iOS didn't grant access to that folder."
             return
         }
         folder = url
@@ -79,8 +79,8 @@ final class CameraModel {
         await refresh()
     }
 
-    /// Relê a pasta da câmera. Se a pasta atual parou de responder (a câmera foi desconectada
-    /// e ligada de novo), tenta reabrir a partir do marcador salvo.
+    /// Rescans the camera folder. If the current folder stopped responding (the camera was
+    /// unplugged and plugged back in), tries to reopen it from the saved bookmark.
     func refresh() async {
         guard !isImporting else { return }
         if let folder, let scanned = await Self.scan(folder) {
@@ -123,7 +123,7 @@ final class CameraModel {
 
     private func runImport(_ pending: [MediaItem]) async {
         guard await PhotoSaver.requestAccess() else {
-            alertMessage = "Para importar, permita que o Charmera adicione fotos em Ajustes › Apps › Charmera › Fotos."
+            alertMessage = "To import, allow Charmera to add photos in Settings › Apps › Charmera › Photos."
             return
         }
         progress = Progress(done: 0, total: pending.count)
@@ -149,8 +149,8 @@ final class CameraModel {
 
         if let first = failures.first {
             alertMessage = failures.count == 1
-                ? "Um arquivo não foi importado.\n\(first)"
-                : "\(failures.count) arquivos não foram importados. O primeiro erro:\n\(first)"
+                ? "One file wasn't imported.\n\(first)"
+                : "\(failures.count) files weren't imported. The first error:\n\(first)"
         }
     }
 
@@ -175,7 +175,7 @@ final class CameraModel {
     private nonisolated static func scan(_ folder: URL) async -> [MediaItem]? {
         await Task.detached {
             var result: [MediaItem]?
-            // Pastas em drives externos chegam por um provedor de arquivos; a leitura é coordenada.
+            // Folders on external drives come through a file provider, so the read is coordinated.
             NSFileCoordinator().coordinate(readingItemAt: folder, error: nil) { url in
                 result = try? CameraFolder.scan(url)
             }

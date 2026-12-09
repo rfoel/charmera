@@ -3,10 +3,10 @@ import Foundation
 import ImageIO
 
 public enum JPEGTools {
-    /// Grava a data de captura (e a câmera) no EXIF, sem recomprimir a imagem.
+    /// Writes the capture date (and the camera) to EXIF without recompressing the image.
     ///
-    /// A Charmera não grava EXIF. Sem isso a data existe só na biblioteca do iPhone e se perde
-    /// quando a foto sai dela, por exemplo no backup do Google Fotos.
+    /// The Charmera writes no EXIF. Without this the date lives only in the iPhone's library and
+    /// is lost when the photo leaves it, for example in a Google Photos backup.
     public static func embeddingCaptureDate(
         _ date: Date,
         in jpeg: Data,
@@ -52,10 +52,10 @@ public enum JPEGTools {
         return output as Data
     }
 
-    /// Devolve o JPEG com as tabelas de Huffman padrão inseridas, caso ele venha sem nenhuma.
+    /// Returns the JPEG with the standard Huffman tables inserted, if it has none.
     ///
-    /// Quadros de AVI Motion JPEG podem omitir as tabelas (convenção "AVI1"); o decodificador
-    /// do sistema não as presume.
+    /// Motion JPEG AVI frames may omit the tables (the "AVI1" convention); the system decoder
+    /// doesn't assume them.
     public static func ensuringHuffmanTables(_ jpeg: Data) -> Data {
         let insertionOffset: Int? = jpeg.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
             guard bytes.count > 4, bytes[0] == 0xFF, bytes[1] == 0xD8 else { return nil }
@@ -89,7 +89,7 @@ public enum JPEGTools {
         return patched
     }
 
-    /// Miniatura de uma foto ou do primeiro quadro de um vídeo.
+    /// Thumbnail of a photo or of a video's first frame.
     public static func thumbnail(for item: MediaItem, maxPixelSize: Int) -> CGImage? {
         let source: CGImageSource?
         switch item.kind {
@@ -111,7 +111,7 @@ public enum JPEGTools {
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 
-    /// Segmento DHT com as quatro tabelas do anexo K da especificação JPEG.
+    /// DHT segment with the four tables from Annex K of the JPEG specification.
     private static let standardHuffmanSegment: [UInt8] = {
         let acValuesLuminance: [UInt8] = [
             0x01, 0x02, 0x03, 0x00, 0x04, 0x11, 0x05, 0x12, 0x21, 0x31, 0x41, 0x06, 0x13, 0x51, 0x61, 0x07,
@@ -140,7 +140,7 @@ public enum JPEGTools {
             0xF9, 0xFA,
         ]
         let dcValues = [UInt8](0x00...0x0B)
-        // (classe e número da tabela, quantidade de códigos por comprimento, valores)
+        // (table class and number, code counts per length, values)
         let tables: [(UInt8, [UInt8], [UInt8])] = [
             (0x00, [0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0], dcValues),
             (0x10, [0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 0x7D], acValuesLuminance),

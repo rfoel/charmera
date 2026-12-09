@@ -3,7 +3,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 
-/// Converte o AVI da câmera (Motion JPEG + PCM) em um `.mov` (HEVC + AAC) que o Fotos aceita.
+/// Converts the camera's AVI (Motion JPEG + PCM) into a `.mov` (HEVC + AAC) that Photos accepts.
 public enum AVITranscoder {
     public struct Failure: LocalizedError {
         let message: String
@@ -44,7 +44,7 @@ public enum AVITranscoder {
             writer.metadata = [item]
         }
 
-        // Vídeo: HEVC, com H.264 de reserva.
+        // Video: HEVC, falling back to H.264.
         let framesPerSecond = Double(avi.frameRate) / Double(avi.frameScale)
         let pixelsPerSecond = Double(avi.width * avi.height) * framesPerSecond
         func videoSettings(_ codec: AVVideoCodecType, bitsPerPixel: Double) -> [String: Any] {
@@ -62,7 +62,7 @@ public enum AVITranscoder {
             settings = videoSettings(.h264, bitsPerPixel: 0.25)
         }
         guard writer.canApply(outputSettings: settings, forMediaType: .video) else {
-            throw Failure(message: "Este aparelho não consegue codificar vídeo de \(avi.width)×\(avi.height).")
+            throw Failure(message: "This device can't encode \(avi.width)×\(avi.height) video.")
         }
         let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: settings)
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(
@@ -75,7 +75,7 @@ public enum AVITranscoder {
         )
         writer.add(videoInput)
 
-        // Áudio: só PCM de 16 bits. Qualquer outro formato fica de fora e o vídeo sai mudo.
+        // Audio: 16-bit PCM only. Any other format is left out and the video comes out silent.
         var audioInput: AVAssetWriterInput?
         var audioDescription: CMAudioFormatDescription?
         if let audio = avi.audio, audio.isPCM16 {
@@ -117,7 +117,7 @@ public enum AVITranscoder {
         for chunk in avi.chunks {
             switch chunk.kind {
             case .video:
-                // Quadro vazio: a câmera pulou um quadro e o anterior fica na tela.
+                // Empty frame: the camera dropped one and the previous frame stays on screen.
                 if chunk.size > 0 {
                     let time = CMTime(value: frameIndex * Int64(avi.frameScale), timescale: avi.frameRate)
                     videoSteps.append((chunk, time))
@@ -131,13 +131,13 @@ public enum AVITranscoder {
         }
 
         guard writer.startWriting() else {
-            throw writer.error ?? Failure(message: "Não foi possível iniciar a conversão do vídeo.")
+            throw writer.error ?? Failure(message: "Couldn't start converting the video.")
         }
         writer.startSession(atSourceTime: .zero)
         let frameSize = CGSize(width: avi.width, height: avi.height)
 
-        // Cada trilha recebe dados quando o gravador pede. Ele segura a trilha que está adiantada
-        // até a outra alcançar; esperar por uma trilha só, na ordem do arquivo, trava as duas.
+        // Each track is fed when the writer asks for data. The writer holds back whichever track is
+        // ahead until the other catches up; waiting on a single track in file order stalls both.
         var nextVideo = 0
         var nextAudio = 0
         var videoFinished = false
@@ -146,7 +146,7 @@ public enum AVITranscoder {
         while !(videoFinished && audioFinished) {
             try Task.checkCancellation()
             guard writer.status == .writing else {
-                throw writer.error ?? Failure(message: "A conversão do vídeo foi interrompida.")
+                throw writer.error ?? Failure(message: "The video conversion was interrupted.")
             }
             var progressed = false
 
@@ -156,10 +156,10 @@ public enum AVITranscoder {
                     let data = try AVIFile.read(step.chunk, from: handle)
                     guard let pool = adaptor.pixelBufferPool,
                           let buffer = makePixelBuffer(fromJPEG: data, size: frameSize, pool: pool) else {
-                        throw Failure(message: "Um quadro do vídeo está corrompido.")
+                        throw Failure(message: "A video frame is corrupted.")
                     }
                     guard adaptor.append(buffer, withPresentationTime: step.time) else {
-                        throw writer.error ?? Failure(message: "Falha ao gravar um quadro do vídeo.")
+                        throw writer.error ?? Failure(message: "Failed to write a video frame.")
                     }
                     nextVideo += 1
                 } else {
@@ -176,7 +176,7 @@ public enum AVITranscoder {
                     guard let buffer = makeAudioBuffer(
                         data, format: audioDescription, blockAlign: blockAlign, time: step.time
                     ), audioInput.append(buffer) else {
-                        throw writer.error ?? Failure(message: "Falha ao gravar o áudio do vídeo.")
+                        throw writer.error ?? Failure(message: "Failed to write the video's audio.")
                     }
                     nextAudio += 1
                 } else {
@@ -190,7 +190,7 @@ public enum AVITranscoder {
                 lastProgress = .now
             } else {
                 guard ContinuousClock.now - lastProgress < .seconds(30) else {
-                    throw Failure(message: "A conversão do vídeo travou.")
+                    throw Failure(message: "The video conversion stalled.")
                 }
                 try await Task.sleep(for: .milliseconds(2))
             }
@@ -201,7 +201,7 @@ public enum AVITranscoder {
         )
         await writer.finishWriting()
         guard writer.status == .completed else {
-            throw writer.error ?? Failure(message: "A conversão do vídeo não terminou.")
+            throw writer.error ?? Failure(message: "The video conversion didn't finish.")
         }
     }
 

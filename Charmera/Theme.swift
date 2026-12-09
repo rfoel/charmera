@@ -1,30 +1,30 @@
 import SwiftUI
 
-/// Cores e peças do visual: o amarelo e o vermelho do logotipo da Kodak, papel creme
-/// e o laranja do carimbo de data que a Charmera grava nas fotos.
+/// Colors and pieces of the look: the yellow and red of the Kodak logo, cream paper,
+/// and the orange of the date stamp the Charmera burns into its photos.
 enum Retro {
     static let yellow = Color(red: 0.98, green: 0.714, blue: 0.09)
     static let red = Color(red: 0.89, green: 0.024, blue: 0.075)
     static let orange = Color(red: 1.0, green: 0.42, blue: 0.07)
 
-    /// Fundo: papel creme no modo claro, preto quente no escuro.
+    /// Background: cream paper in light mode, warm black in dark mode.
     static let paper = Color(UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0.085, green: 0.07, blue: 0.055, alpha: 1)
             : UIColor(red: 0.975, green: 0.945, blue: 0.875, alpha: 1)
     })
 
-    /// Texto principal: quase preto no claro, creme no escuro.
+    /// Main text: near black in light mode, cream in dark mode.
     static let ink = Color(UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0.975, green: 0.945, blue: 0.875, alpha: 1)
             : UIColor(red: 0.11, green: 0.09, blue: 0.08, alpha: 1)
     })
 
-    /// Preto do texto sobre o amarelo, igual nos dois modos.
+    /// Black for text on yellow, the same in both modes.
     static let onYellow = Color(red: 0.11, green: 0.09, blue: 0.08)
 
-    /// Data no formato do carimbo da câmera: "05 06 2025".
+    /// Date in the camera's stamp format: "05 06 2025".
     static func stamp(_ date: Date) -> String {
         stampFormatter.string(from: date)
     }
@@ -36,7 +36,7 @@ enum Retro {
     }()
 }
 
-/// As três faixas (vermelha, laranja, amarela) que atravessam a tela e o ícone.
+/// The three stripes (red, orange, yellow) that run across the screen.
 struct RetroStripes: View {
     var thickness: CGFloat = 5
 
@@ -63,14 +63,14 @@ struct Logotype: View {
 }
 
 extension View {
-    /// Texto no estilo do carimbo de data: laranja, monoespaçado, com um leve brilho.
+    /// Text in the date-stamp style: orange, monospaced, with a slight glow.
     func stampStyle(size: CGFloat = 15) -> some View {
         font(.system(size: size, weight: .heavy, design: .monospaced))
             .foregroundStyle(Retro.orange)
             .shadow(color: Retro.orange.opacity(0.45), radius: 3)
     }
 
-    /// Rótulos pequenos em caixa alta, como as inscrições no corpo da câmera.
+    /// Small uppercase labels, like the markings on a camera body.
     func labelStyle(size: CGFloat = 11) -> some View {
         font(.system(size: size, weight: .bold, design: .monospaced))
             .kerning(0.8)

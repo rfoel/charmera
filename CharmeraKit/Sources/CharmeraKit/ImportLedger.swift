@@ -1,6 +1,6 @@
 import Foundation
 
-/// Registro do que já foi importado, guardado em um arquivo JSON.
+/// Record of what has already been imported, stored as a JSON file.
 public struct ImportLedger: Sendable {
     public private(set) var keys: Set<String>
     private let fileURL: URL

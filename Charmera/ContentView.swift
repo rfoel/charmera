@@ -17,11 +17,11 @@ struct ContentView: View {
                 .toolbar {
                     if model.state == .loaded {
                         ToolbarItem(placement: .topBarTrailing) {
-                            Menu("Opções", systemImage: "ellipsis") {
-                                Button("Atualizar", systemImage: "arrow.clockwise") {
+                            Menu("Options", systemImage: "ellipsis") {
+                                Button("Refresh", systemImage: "arrow.clockwise") {
                                     Task { await model.refresh() }
                                 }
-                                Button("Trocar pasta", systemImage: "folder") {
+                                Button("Change Folder", systemImage: "folder") {
                                     isPickingFolder = true
                                 }
                             }
@@ -64,24 +64,24 @@ struct ContentView: View {
         case .noFolder:
             Placard(
                 symbol: "cable.connector",
-                title: "Conecte a câmera",
-                message: "Ligue a Charmera no iPhone pelo cabo USB e escolha a pasta dela."
+                title: "Connect the camera",
+                message: "Plug the Charmera into your iPhone with a USB cable and choose its folder."
             ) {
-                Button("Escolher pasta") { isPickingFolder = true }
+                Button("Choose Folder") { isPickingFolder = true }
                     .buttonStyle(RetroButtonStyle())
             }
 
         case .unavailable:
             Placard(
                 symbol: "cable.connector.slash",
-                title: "Câmera não encontrada",
-                message: "Conecte a câmera e tente de novo. Se ela não aparecer, escolha a pasta outra vez."
+                title: "Camera not found",
+                message: "Connect the camera and try again. If it doesn't show up, choose the folder again."
             ) {
-                Button("Tentar de novo") {
+                Button("Try Again") {
                     Task { await model.refresh() }
                 }
                 .buttonStyle(RetroButtonStyle())
-                Button("Escolher pasta") { isPickingFolder = true }
+                Button("Choose Folder") { isPickingFolder = true }
                     .buttonStyle(.glass)
             }
 
@@ -93,8 +93,8 @@ struct ContentView: View {
             if model.items.isEmpty {
                 Placard(
                     symbol: "photo.on.rectangle",
-                    title: "Nenhuma foto",
-                    message: "A pasta escolhida não tem fotos nem vídeos da câmera."
+                    title: "No photos",
+                    message: "The chosen folder has no photos or videos from the camera."
                 ) {}
             } else {
                 MediaGrid(model: model, zoom: zoom) { viewing = $0 }
@@ -103,7 +103,7 @@ struct ContentView: View {
     }
 }
 
-/// Tela de aviso (sem pasta, câmera desconectada, cartão vazio) com a identidade do app.
+/// Notice screen (no folder, camera unplugged, empty card) carrying the app's look.
 private struct Placard<Actions: View>: View {
     let symbol: String
     let title: String
@@ -196,8 +196,8 @@ private struct MediaGrid: View {
         let photos = model.items.count { $0.kind == .photo }
         let videos = model.items.count - photos
         var parts: [String] = []
-        if photos > 0 { parts.append(photos == 1 ? "1 foto" : "\(photos) fotos") }
-        if videos > 0 { parts.append(videos == 1 ? "1 vídeo" : "\(videos) vídeos") }
+        if photos > 0 { parts.append(photos == 1 ? "1 photo" : "\(photos) photos") }
+        if videos > 0 { parts.append(videos == 1 ? "1 video" : "\(videos) videos") }
         return parts.joined(separator: " · ")
     }
 
@@ -210,7 +210,7 @@ private struct MediaGrid: View {
             Text("\(day.items.count)")
                 .labelStyle()
                 .foregroundStyle(Retro.ink.opacity(0.5))
-                .accessibilityLabel(day.items.count == 1 ? "1 item" : "\(day.items.count) itens")
+                .accessibilityLabel(day.items.count == 1 ? "1 item" : "\(day.items.count) items")
         }
         .padding(.horizontal, 16)
         .accessibilityElement(children: .combine)
@@ -265,13 +265,13 @@ private struct MediaCell: View {
     }
 
     private var accessibilityLabel: String {
-        let kind = item.kind == .video ? "Vídeo" : "Foto"
+        let kind = item.kind == .video ? "Video" : "Photo"
         let date = item.date.formatted(date: .abbreviated, time: .shortened)
-        return isImported ? "\(kind), \(date), já importado" : "\(kind), \(date)"
+        return isImported ? "\(kind), \(date), already imported" : "\(kind), \(date)"
     }
 }
 
-/// Barra flutuante de vidro com a ação de importar.
+/// Floating glass bar with the import action.
 private struct ImportBar: View {
     let model: CameraModel
 
@@ -281,13 +281,13 @@ private struct ImportBar: View {
             if let progress = model.progress {
                 HStack(spacing: 14) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Importando \(progress.done + 1) de \(progress.total)")
+                        Text("Importing \(progress.done + 1) of \(progress.total)")
                             .labelStyle(size: 12)
                             .foregroundStyle(Retro.ink)
                         ProgressView(value: Double(progress.done), total: Double(progress.total))
                             .tint(Retro.orange)
                     }
-                    Button("Cancelar", systemImage: "xmark") { model.cancelImport() }
+                    Button("Cancel", systemImage: "xmark") { model.cancelImport() }
                         .labelStyle(.iconOnly)
                         .font(.footnote.weight(.bold))
                         .buttonStyle(.glass)
@@ -302,14 +302,14 @@ private struct ImportBar: View {
                     model.importNew()
                 } label: {
                     Label(
-                        newCount == 1 ? "Importar 1 novo" : "Importar \(newCount) novos",
+                        newCount == 1 ? "Import 1 New" : "Import \(newCount) New",
                         systemImage: "arrow.down.to.line"
                     )
                     .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(RetroButtonStyle())
             } else {
-                Label("Tudo importado", systemImage: "checkmark")
+                Label("All imported", systemImage: "checkmark")
                     .labelStyle(size: 12)
                     .foregroundStyle(Retro.ink.opacity(0.75))
                     .padding(.horizontal, 20)
@@ -322,7 +322,7 @@ private struct ImportBar: View {
     }
 }
 
-/// Botão principal: vidro tingido de amarelo, com letra preta.
+/// Primary button: yellow-tinted glass with black lettering.
 struct RetroButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -336,7 +336,7 @@ struct RetroButtonStyle: ButtonStyle {
     }
 }
 
-/// Miniaturas já carregadas, para a grade não reler o cartão a cada rolagem.
+/// Thumbnails already loaded, so the grid doesn't reread the card on every scroll.
 @MainActor
 final class ThumbnailCache {
     static let shared = ThumbnailCache()
@@ -346,7 +346,7 @@ final class ThumbnailCache {
         cache.countLimit = 600
     }
 
-    /// A miniatura, se já estiver em memória.
+    /// The thumbnail, if it's already in memory.
     func cached(for item: MediaItem) -> CGImage? {
         cache.object(forKey: item.id as NSString)
     }
