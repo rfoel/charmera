@@ -36,13 +36,22 @@ public enum AVITranscoder {
         with writer: AVAssetWriter,
         creationDate: Date?
     ) async throws {
-        if let creationDate {
+        func metadata(_ keySpace: AVMetadataKeySpace, _ key: AVMetadataKey, _ value: String) -> AVMetadataItem {
             let item = AVMutableMetadataItem()
-            item.keySpace = .common
-            item.key = AVMetadataKey.commonKeyCreationDate as NSString
-            item.value = ISO8601DateFormatter().string(from: creationDate) as NSString
-            writer.metadata = [item]
+            item.keySpace = keySpace
+            item.key = key as NSString
+            item.value = value as NSString
+            return item
         }
+        // Same camera as the photos' EXIF, so Photos shows "KODAK CHARMERA" on videos too.
+        var items = [
+            metadata(.quickTimeMetadata, .quickTimeMetadataKeyMake, "KODAK"),
+            metadata(.quickTimeMetadata, .quickTimeMetadataKeyModel, "CHARMERA"),
+        ]
+        if let creationDate {
+            items.append(metadata(.common, .commonKeyCreationDate, ISO8601DateFormatter().string(from: creationDate)))
+        }
+        writer.metadata = items
 
         // Video: HEVC, falling back to H.264.
         let framesPerSecond = Double(avi.frameRate) / Double(avi.frameScale)

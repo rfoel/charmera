@@ -150,6 +150,15 @@ private func misdeclaringFrameRate(_ framesPerSecond: UInt32) throws -> URL {
         let creation = try #require(try await asset.load(.creationDate))
         #expect(try await creation.load(.dateValue) == date)
 
+        let metadata = try await asset.load(.metadata)
+        func value(_ key: AVMetadataKey) async throws -> String? {
+            let item = AVMetadataItem.metadataItems(from: metadata, filteredByIdentifier: AVMetadataItem.identifier(
+                forKey: key, keySpace: .quickTimeMetadata
+            )!).first
+            return try await item?.load(.stringValue)
+        }
+        #expect(try await value(.quickTimeMetadataKeyMake) == "KODAK")
+        #expect(try await value(.quickTimeMetadataKeyModel) == "CHARMERA")
     }
 
     @Test func keepsAudioAndVideoInSyncWhenTheHeaderLies() async throws {
