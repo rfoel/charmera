@@ -3,7 +3,7 @@
 An iOS app that imports photos and videos from the Kodak Charmera into the iPhone's Photos library, over a USB cable.
 
 <p>
-  <img src="screenshots/grid.png" width="260" alt="Grid of the card's photos and videos, grouped by day, with the Import button">
+  <img src="screenshots/grid.png" width="260" alt="Grid of the card's photos and videos, grouped by day, with the photo and video filter and the Import button">
   <img src="screenshots/viewer.png" width="260" alt="A photo open full screen, with the date in the camera's stamp style">
   <img src="screenshots/dark.png" width="260" alt="The grid in dark mode, with an import in progress">
 </p>
@@ -12,10 +12,10 @@ The screenshots use computer-generated test images, not photos from the camera.
 
 ## What it does
 
-- Lists the photos and videos on the card, grouped by day.
-- Imports everything that hasn't been imported yet into Photos, in one tap. Items already imported are marked and never imported twice.
-- Writes the capture date to each photo's EXIF without recompressing the image.
-- Converts videos from AVI to `.mov` (HEVC with AAC audio), with the date written into the file.
+- Lists the photos and videos on the card, grouped by day, with a filter to show only photos or only videos.
+- Imports everything that hasn't been imported yet into Photos, in one tap. Items already imported are marked and never imported twice. If you delete them from Photos, the menu can mark them as not imported again.
+- Writes the capture date and the camera (KODAK CHARMERA) to each photo's EXIF without recompressing the image.
+- Converts videos from AVI to `.mov` (HEVC with AAC audio), with the date and the camera written into the file.
 - Opens photos and videos full screen, with zoom on photos.
 
 Once imported, the photos and videos sit in the iPhone's library like any others. A backup app such as Google Photos uploads them with the right date.
