@@ -19,6 +19,21 @@ final class CameraModel {
         var total: Int
     }
 
+    enum Filter: String, CaseIterable, Identifiable {
+        case all = "All"
+        case photos = "Photos"
+        case videos = "Videos"
+        var id: Self { self }
+
+        func includes(_ item: MediaItem) -> Bool {
+            switch self {
+            case .all: true
+            case .photos: item.kind == .photo
+            case .videos: item.kind == .video
+            }
+        }
+    }
+
     /// The photos and videos from one day, in grid order.
     struct Day: Identifiable {
         let date: Date
@@ -28,7 +43,12 @@ final class CameraModel {
 
     private(set) var state: State = .noFolder
     private(set) var items: [MediaItem] = []
+    /// Days of the items the filter shows.
     private(set) var days: [Day] = []
+    /// What the grid, the viewer and the import button work on.
+    var filter: Filter = .all {
+        didSet { if filter != oldValue { groupDays() } }
+    }
     private(set) var ledger: ImportLedger
     private(set) var progress: Progress?
     var alertMessage: String?
@@ -52,8 +72,14 @@ final class CameraModel {
         #endif
     }
 
+    /// The items the filter shows.
+    var visibleItems: [MediaItem] {
+        filter == .all ? items : items.filter(filter.includes)
+    }
+
+    /// Shown items not imported yet: what the import button imports.
     var newItems: [MediaItem] {
-        items.filter { !ledger.contains($0) }
+        visibleItems.filter { !ledger.contains($0) }
     }
 
     var isImporting: Bool {
@@ -99,13 +125,21 @@ final class CameraModel {
     private func show(_ scanned: [MediaItem]) {
         if scanned != items {
             items = scanned
-            let calendar = Calendar.current
-            days = Dictionary(grouping: scanned) { calendar.startOfDay(for: $0.date) }
-                .map { Day(date: $0.key, items: $0.value) }
-                .sorted { $0.date > $1.date }
+            // The picker hides when the card has only one kind; don't leave the grid filtered empty.
+            if !scanned.contains(where: filter.includes) {
+                filter = .all
+            }
+            groupDays()
         }
         state = .loaded
         Task { await VideoCache.shared.prune(keeping: scanned) }
+    }
+
+    private func groupDays() {
+        let calendar = Calendar.current
+        days = Dictionary(grouping: visibleItems) { calendar.startOfDay(for: $0.date) }
+            .map { Day(date: $0.key, items: $0.value) }
+            .sorted { $0.date > $1.date }
     }
 
     func importNew() {
@@ -121,12 +155,12 @@ final class CameraModel {
         importTask?.cancel()
     }
 
-    /// Marks everything as not imported, for when the user deleted the imports from Photos.
+    /// Marks the shown items as not imported, for when the user deleted them from Photos.
     /// The app can only add to Photos, not read it, so it can't notice the deletion on its own.
     func forgetImports() {
         guard !isImporting else { return }
         do {
-            try ledger.removeAll()
+            try ledger.remove(visibleItems)
         } catch {
             alertMessage = "Couldn't reset the import history.\n\(error.localizedDescription)"
         }

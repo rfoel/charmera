@@ -25,14 +25,14 @@ struct ContentView: View {
                                 Button("Change Folder", systemImage: "folder") {
                                     isPickingFolder = true
                                 }
-                                Button("Mark All as Not Imported", systemImage: "arrow.uturn.backward") {
+                                Button(resetTitle, systemImage: "arrow.uturn.backward") {
                                     isConfirmingReset = true
                                 }
-                                .disabled(model.newItems.count == model.items.count)
+                                .disabled(!model.visibleItems.contains(where: model.isImported))
                             }
                             .disabled(model.isImporting)
                             .confirmationDialog(
-                                "Mark everything as not imported?",
+                                "\(resetTitle)?",
                                 isPresented: $isConfirmingReset,
                                 titleVisibility: .visible
                             ) {
@@ -40,7 +40,7 @@ struct ContentView: View {
                                     model.forgetImports()
                                 }
                             } message: {
-                                Text("Everything on the card can be imported again. Anything still in Photos will be duplicated.")
+                                Text("They can be imported again. Anything still in Photos will be duplicated.")
                             }
                         }
                     }
@@ -71,6 +71,14 @@ struct ContentView: View {
             if phase == .active {
                 Task { await model.refresh() }
             }
+        }
+    }
+
+    private var resetTitle: String {
+        switch model.filter {
+        case .all: "Mark All as Not Imported"
+        case .photos: "Mark Photos as Not Imported"
+        case .videos: "Mark Videos as Not Imported"
         }
     }
 
@@ -158,7 +166,7 @@ private struct Placard<Actions: View>: View {
 }
 
 private struct MediaGrid: View {
-    let model: CameraModel
+    @Bindable var model: CameraModel
     let zoom: Namespace.ID
     let open: (MediaItem) -> Void
 
@@ -205,7 +213,19 @@ private struct MediaGrid: View {
                 .labelStyle()
                 .foregroundStyle(Retro.ink.opacity(0.65))
                 .padding(.horizontal, 16)
+            if hasBothKinds {
+                Picker("Show", selection: $model.filter) {
+                    ForEach(CameraModel.Filter.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .disabled(model.isImporting)
+                .padding(.horizontal, 16)
+            }
         }
+    }
+
+    private var hasBothKinds: Bool {
+        model.items.contains { $0.kind == .photo } && model.items.contains { $0.kind == .video }
     }
 
     private var summary: String {

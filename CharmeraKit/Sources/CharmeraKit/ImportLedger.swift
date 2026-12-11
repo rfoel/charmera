@@ -24,9 +24,11 @@ public struct ImportLedger: Sendable {
         try save()
     }
 
-    /// Forgets every import, so everything on the card counts as new again.
-    public mutating func removeAll() throws {
-        keys = []
+    /// Forgets these imports, so they count as new again.
+    public mutating func remove(_ items: some Sequence<MediaItem>) throws {
+        let before = keys.count
+        keys.subtract(items.lazy.map(\.id))
+        guard keys.count != before else { return }
         try save()
     }
 

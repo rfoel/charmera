@@ -149,6 +149,7 @@ private func misdeclaringFrameRate(_ framesPerSecond: UInt32) throws -> URL {
 
         let creation = try #require(try await asset.load(.creationDate))
         #expect(try await creation.load(.dateValue) == date)
+
     }
 
     @Test func keepsAudioAndVideoInSyncWhenTheHeaderLies() async throws {
@@ -287,16 +288,23 @@ private func misdeclaringFrameRate(_ framesPerSecond: UInt32) throws -> URL {
         #expect(!reloaded.contains(sameNameOtherPhoto))
     }
 
-    @Test func forgetsEverythingWhenReset() throws {
+    @Test func forgetsOnlyTheRemovedItems() throws {
         let file = try temporaryDirectory().appendingPathComponent("imported.json")
-        let item = MediaItem(
+        let video = MediaItem(
             url: URL(fileURLWithPath: "/card/DCIM/MOVI0000.avi"), name: "MOVI0000.avi",
             kind: .video, size: 1_000, date: .now
         )
+        let photo = MediaItem(
+            url: URL(fileURLWithPath: "/card/DCIM/PICT0001.jpg"), name: "PICT0001.jpg",
+            kind: .photo, size: 2_000, date: .now
+        )
         var ledger = ImportLedger(fileURL: file)
-        try ledger.insert(item)
-        try ledger.removeAll()
-        #expect(!ledger.contains(item))
-        #expect(!ImportLedger(fileURL: file).contains(item))
+        try ledger.insert(video)
+        try ledger.insert(photo)
+        try ledger.remove([video])
+
+        let reloaded = ImportLedger(fileURL: file)
+        #expect(!reloaded.contains(video))
+        #expect(reloaded.contains(photo))
     }
 }

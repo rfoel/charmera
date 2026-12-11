@@ -14,12 +14,12 @@ struct MediaViewer: View {
     }
 
     private var current: MediaItem? {
-        model.items.first { $0.id == currentID }
+        model.visibleItems.first { $0.id == currentID }
     }
 
     var body: some View {
         TabView(selection: $currentID) {
-            ForEach(model.items) { item in
+            ForEach(model.visibleItems) { item in
                 Group {
                     switch item.kind {
                     case .photo:
@@ -36,7 +36,7 @@ struct MediaViewer: View {
         .ignoresSafeArea()
         .overlay(alignment: .top) { topBar }
         .environment(\.colorScheme, .dark)
-        .onChange(of: model.items) { _, items in
+        .onChange(of: model.visibleItems) { _, items in
             // The camera was unplugged while the viewer was open.
             if !items.contains(where: { $0.id == currentID }) {
                 dismiss()
