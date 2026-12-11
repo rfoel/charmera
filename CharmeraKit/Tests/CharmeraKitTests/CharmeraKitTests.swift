@@ -53,6 +53,25 @@ private func strippingHuffmanTables(_ jpeg: Data) -> Data {
     return Data(output)
 }
 
+/// The fixture with a video header claiming `framesPerSecond`, like the Charmera's header that says
+/// 30 fps for video recorded at 20.
+private func misdeclaringFrameRate(_ framesPerSecond: UInt32) throws -> URL {
+    var bytes = [UInt8](try Data(contentsOf: fixture("sample.avi")))
+    let strh = Array("strh".utf8), vids = Array("vids".utf8)
+    let start = try #require((0...(bytes.count - 12)).first {
+        bytes[$0..<($0 + 4)].elementsEqual(strh) && bytes[($0 + 8)..<($0 + 12)].elementsEqual(vids)
+    })
+    // strh body: fccType, fccHandler, flags, priority+language, initialFrames, scale, rate.
+    let body = start + 8
+    for (index, value) in [UInt32(1), framesPerSecond].enumerated() {
+        let offset = body + 20 + index * 4
+        for byte in 0..<4 { bytes[offset + byte] = UInt8(truncatingIfNeeded: value >> (8 * UInt32(byte))) }
+    }
+    let url = try temporaryDirectory().appendingPathComponent("misdeclared.avi")
+    try Data(bytes).write(to: url)
+    return url
+}
+
 @Suite struct AVIFileTests {
     @Test func readsFormatAndChunks() throws {
         let avi = try AVIFile(url: fixture("sample.avi"))
@@ -93,6 +112,17 @@ private func strippingHuffmanTables(_ jpeg: Data) -> Data {
         #expect(frames > 5 && frames < 150)
     }
 
+    @Test func measuresTheFrameRateAgainstTheAudio() throws {
+        // 150 frames over 5 s of audio is 30 fps, whatever the header says.
+        let avi = try AVIFile(url: misdeclaringFrameRate(45))
+        #expect(abs(avi.duration - 5.0) < 0.05)
+    }
+
+    @Test func keepsTheDeclaredRateWhenItMatchesTheAudio() throws {
+        let avi = try AVIFile(url: fixture("sample.avi"))
+        #expect(avi.frameScale == 1 && avi.frameRate == 30)
+    }
+
     @Test func rejectsFilesThatAreNotAVI() throws {
         #expect(throws: AVIFile.ParseError.self) {
             try AVIFile(url: fixture("default-huffman.jpg"))
@@ -119,6 +149,19 @@ private func strippingHuffmanTables(_ jpeg: Data) -> Data {
 
         let creation = try #require(try await asset.load(.creationDate))
         #expect(try await creation.load(.dateValue) == date)
+    }
+
+    @Test func keepsAudioAndVideoInSyncWhenTheHeaderLies() async throws {
+        let output = try temporaryDirectory().appendingPathComponent("out.mov")
+        try await AVITranscoder.transcode(from: misdeclaringFrameRate(45), to: output)
+
+        let asset = AVURLAsset(url: output)
+        let video = try #require(try await asset.loadTracks(withMediaType: .video).first)
+        let audio = try #require(try await asset.loadTracks(withMediaType: .audio).first)
+        let videoDuration = try await video.load(.timeRange).duration.seconds
+        let audioDuration = try await audio.load(.timeRange).duration.seconds
+        #expect(abs(videoDuration - audioDuration) < 0.1)
+        #expect(abs(try await video.load(.nominalFrameRate) - 30) < 0.5)
     }
 
     @Test func decodedFramesMatchTheSource() async throws {

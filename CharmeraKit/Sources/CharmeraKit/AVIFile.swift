@@ -99,9 +99,46 @@ public struct AVIFile: Sendable {
         }
         width = header.width
         height = header.height
-        (frameScale, frameRate) = header.frameTiming
+        let declared = header.frameTiming
+        (frameScale, frameRate) = Self.measuredFrameTiming(chunks, audio: header.audio, declared: declared) ?? declared
         audio = header.audio
         self.chunks = chunks
+    }
+
+    /// Frame timing measured against the audio, which is sample-accurate.
+    ///
+    /// The Charmera's header claims 30 fps but it records about 20, so trusting the header plays
+    /// the picture 1.5× faster than the sound. Returns `nil` when there isn't enough audio to
+    /// measure, or when the header is already close, so well-formed files keep their exact rate.
+    static func measuredFrameTiming(
+        _ chunks: [Chunk],
+        audio: AudioFormat?,
+        declared: (scale: Int32, rate: Int32)? = nil
+    ) -> (scale: Int32, rate: Int32)? {
+        guard let audio, audio.isPCM16 else { return nil }
+        // Frames written up to the last audio block, against all the audio up to that point.
+        var frames = 0
+        var framesAtLastAudio = 0
+        var audioBytes = 0
+        for chunk in chunks {
+            switch chunk.kind {
+            case .video:
+                frames += 1
+            case .audio:
+                audioBytes += chunk.size
+                framesAtLastAudio = frames
+            }
+        }
+        let audioSeconds = Double(audioBytes / audio.blockAlign) / Double(audio.sampleRate)
+        guard audioSeconds >= 1, framesAtLastAudio > 0 else { return nil }
+        let measured = Double(framesAtLastAudio) / audioSeconds
+        guard (1...240).contains(measured) else { return nil }
+
+        if let declared, declared.scale > 0, declared.rate > 0 {
+            let claimed = Double(declared.rate) / Double(declared.scale)
+            if abs(measured / claimed - 1) < 0.05 { return nil }
+        }
+        return (1000, Int32((measured * 1000).rounded()))
     }
 
     /// Reads the bytes of a video frame or audio block.

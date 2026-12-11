@@ -42,8 +42,12 @@ actor VideoCache {
         }
     }
 
+    /// Bump when the conversion changes, so stale `.mov`s are converted again and pruned.
+    /// 2: frame timing measured against the audio.
+    private static let conversionVersion = 2
+
     private nonisolated func fileName(for item: MediaItem) -> String {
         let stem = (item.name as NSString).deletingPathExtension
-        return "\(stem)-\(item.size).mov"
+        return "\(stem)-\(item.size)-v\(Self.conversionVersion).mov"
     }
 }
