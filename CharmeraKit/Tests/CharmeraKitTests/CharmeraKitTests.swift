@@ -286,4 +286,17 @@ private func misdeclaringFrameRate(_ framesPerSecond: UInt32) throws -> URL {
         #expect(reloaded.contains(item))
         #expect(!reloaded.contains(sameNameOtherPhoto))
     }
+
+    @Test func forgetsEverythingWhenReset() throws {
+        let file = try temporaryDirectory().appendingPathComponent("imported.json")
+        let item = MediaItem(
+            url: URL(fileURLWithPath: "/card/DCIM/MOVI0000.avi"), name: "MOVI0000.avi",
+            kind: .video, size: 1_000, date: .now
+        )
+        var ledger = ImportLedger(fileURL: file)
+        try ledger.insert(item)
+        try ledger.removeAll()
+        #expect(!ledger.contains(item))
+        #expect(!ImportLedger(fileURL: file).contains(item))
+    }
 }

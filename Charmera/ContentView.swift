@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     @State private var model = CameraModel()
     @State private var isPickingFolder = false
+    @State private var isConfirmingReset = false
     @State private var viewing: MediaItem?
     @Namespace private var zoom
     @Environment(\.scenePhase) private var scenePhase
@@ -24,8 +25,23 @@ struct ContentView: View {
                                 Button("Change Folder", systemImage: "folder") {
                                     isPickingFolder = true
                                 }
+                                Button("Mark All as Not Imported", systemImage: "arrow.uturn.backward") {
+                                    isConfirmingReset = true
+                                }
+                                .disabled(model.newItems.count == model.items.count)
                             }
                             .disabled(model.isImporting)
+                            .confirmationDialog(
+                                "Mark everything as not imported?",
+                                isPresented: $isConfirmingReset,
+                                titleVisibility: .visible
+                            ) {
+                                Button("Mark as Not Imported", role: .destructive) {
+                                    model.forgetImports()
+                                }
+                            } message: {
+                                Text("Everything on the card can be imported again. Anything still in Photos will be duplicated.")
+                            }
                         }
                     }
                 }

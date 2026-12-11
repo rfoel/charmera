@@ -21,6 +21,16 @@ public struct ImportLedger: Sendable {
 
     public mutating func insert(_ item: MediaItem) throws {
         guard keys.insert(item.id).inserted else { return }
+        try save()
+    }
+
+    /// Forgets every import, so everything on the card counts as new again.
+    public mutating func removeAll() throws {
+        keys = []
+        try save()
+    }
+
+    private func save() throws {
         try FileManager.default.createDirectory(
             at: fileURL.deletingLastPathComponent(),
             withIntermediateDirectories: true

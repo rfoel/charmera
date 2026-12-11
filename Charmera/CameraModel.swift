@@ -121,6 +121,17 @@ final class CameraModel {
         importTask?.cancel()
     }
 
+    /// Marks everything as not imported, for when the user deleted the imports from Photos.
+    /// The app can only add to Photos, not read it, so it can't notice the deletion on its own.
+    func forgetImports() {
+        guard !isImporting else { return }
+        do {
+            try ledger.removeAll()
+        } catch {
+            alertMessage = "Couldn't reset the import history.\n\(error.localizedDescription)"
+        }
+    }
+
     private func runImport(_ pending: [MediaItem]) async {
         guard await PhotoSaver.requestAccess() else {
             alertMessage = "To import, allow Charmera to add photos in Settings › Apps › Charmera › Photos."
